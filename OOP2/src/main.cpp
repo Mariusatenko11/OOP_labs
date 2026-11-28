@@ -3,12 +3,12 @@
 #include <limits>
 #include <stdexcept>
 
-// Ядро из ЛР №1 (библиотека common)
+// ГџГ¤Г°Г® ГЁГ§ Г‹Гђ В№1 (ГЎГЁГЎГ«ГЁГ®ГІГҐГЄГ  common)
 #include <common/Attributes.h>
 #include <common/Product.h>
 #include <common/Warehouse.h>
 
-// Модули ЛР №2
+// ГЊГ®Г¤ГіГ«ГЁ Г‹Гђ В№2
 #include "order/OrderManager.h"
 #include "order/Order.h"
 #include "delivery/CourierDelivery.h"
@@ -21,174 +21,192 @@
 #include "discount/GiftDiscount.h"
 
 void waitForEnter() {
-    std::cout << "\nНажмите Enter, чтобы вернуться в меню...";
+    std::cout << "\nГЌГ Г¦Г¬ГЁГІГҐ Enter, Г·ГІГ®ГЎГ» ГўГҐГ°Г­ГіГІГјГ±Гї Гў Г¬ГҐГ­Гѕ...";
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 }
 
 void printMenu() {
     std::cout << "\n======================================================\n";
-    std::cout << "   ДЕМОНСТРАЦИЯ ЛР №2 (НА БАЗЕ КАТАЛОГА И СКЛАДА ЛР №1)\n";
+    std::cout << "   Г„Г…ГЊГЋГЌГ‘Г’ГђГЂГ–Г€Гџ Г‹Гђ В№2 (ГЌГЂ ГЃГЂГ‡Г… ГЉГЂГ’ГЂГ‹ГЋГѓГЂ Г€ Г‘ГЉГ‹ГЂГ„ГЂ Г‹Гђ В№1)\n";
     std::cout << "======================================================\n";
-    std::cout << "1. Полный цикл заказа: Pending -> Paid -> Shipped -> Delivered (Observer + оборот)\n";
-    std::cout << "2. Работа DeliveryProxy: проверка доступности, кеширование (hit/miss) и смена стратегии\n";
-    std::cout << "3. Все 4 акции (Strategy) + проверка идемпотентности при повторном пересчёте\n";
-    std::cout << "4. Защита: повторная оплата, недопустимые статусы, отмена оплаченного заказа и лимит (5 шт.)\n";
-    std::cout << "5. Интерактивный конструктор заказа со склада из ЛР №1\n";
-    std::cout << "0. Выход\n";
+    std::cout << "1. ГЏГ®Г«Г­Г»Г© Г¶ГЁГЄГ« Г§Г ГЄГ Г§Г : Pending -> Paid -> Shipped -> Delivered (Observer + Г®ГЎГ®Г°Г®ГІ)\n";
+    std::cout << "2. ГђГ ГЎГ®ГІГ  DeliveryProxy: ГЇГ°Г®ГўГҐГ°ГЄГ  Г¤Г®Г±ГІГіГЇГ­Г®Г±ГІГЁ, ГЄГҐГёГЁГ°Г®ГўГ Г­ГЁГҐ (hit/miss) ГЁ Г±Г¬ГҐГ­Г  Г±ГІГ°Г ГІГҐГЈГЁГЁ\n";
+    std::cout << "3. Г‚Г±ГҐ 4 Г ГЄГ¶ГЁГЁ (Strategy) + ГЇГ°Г®ГўГҐГ°ГЄГ  ГЁГ¤ГҐГ¬ГЇГ®ГІГҐГ­ГІГ­Г®Г±ГІГЁ ГЇГ°ГЁ ГЇГ®ГўГІГ®Г°Г­Г®Г¬ ГЇГҐГ°ГҐГ±Г·ВёГІГҐ\n";
+    std::cout << "4. Г‡Г Г№ГЁГІГ : ГЇГ®ГўГІГ®Г°Г­Г Гї Г®ГЇГ«Г ГІГ , Г­ГҐГ¤Г®ГЇГіГ±ГІГЁГ¬Г»ГҐ Г±ГІГ ГІГіГ±Г», Г®ГІГ¬ГҐГ­Г  Г®ГЇГ«Г Г·ГҐГ­Г­Г®ГЈГ® Г§Г ГЄГ Г§Г  ГЁ Г«ГЁГ¬ГЁГІ (5 ГёГІ.)\n";
+    std::cout << "5. Г€Г­ГІГҐГ°Г ГЄГІГЁГўГ­Г»Г© ГЄГ®Г­Г±ГІГ°ГіГЄГІГ®Г° Г§Г ГЄГ Г§Г  Г±Г® Г±ГЄГ«Г Г¤Г  ГЁГ§ Г‹Гђ В№1\n";
+    std::cout << "0. Г‚Г»ГµГ®Г¤\n";
     std::cout << "======================================================\n";
-    std::cout << "Выберите сценарий: ";
+    std::cout << "Г‚Г»ГЎГҐГ°ГЁГІГҐ Г±Г¶ГҐГ­Г Г°ГЁГ©: ";
 }
 
-// Сценарий 1: Связка со складом из ЛР №1 и жизненный цикл заказа (Observer)
+// Г‘Г¶ГҐГ­Г Г°ГЁГ© 1: Г‘ГўГїГ§ГЄГ  Г±Г® Г±ГЄГ«Г Г¤Г®Г¬ ГЁГ§ Г‹Гђ В№1 ГЁ Г¦ГЁГ§Г­ГҐГ­Г­Г»Г© Г¶ГЁГЄГ« Г§Г ГЄГ Г§Г  (Observer)
 void scenario1() {
-    std::cout << "\n--- Сценарий 1: Жизненный цикл заказа и Observer ---\n";
+    std::cout << "\n--- Г‘Г¶ГҐГ­Г Г°ГЁГ© 1: Г†ГЁГ§Г­ГҐГ­Г­Г»Г© Г¶ГЁГЄГ« Г§Г ГЄГ Г§Г  ГЁ Observer ---\n";
 
-    // Создаём товары через фабрики из ЛР №1 (цены в копейках!)
-       // Создаём товары через фабрики из ЛР №1 (ID присваиваются автоматически: 1 и 2)
+    // Г‘Г®Г§Г¤Г ВёГ¬ ГІГ®ГўГ Г°Г» Г·ГҐГ°ГҐГ§ ГґГ ГЎГ°ГЁГЄГЁ ГЁГ§ Г‹Гђ В№1 (Г¶ГҐГ­Г» Гў ГЄГ®ГЇГҐГ©ГЄГ Гµ!)
+       // Г‘Г®Г§Г¤Г ВёГ¬ ГІГ®ГўГ Г°Г» Г·ГҐГ°ГҐГ§ ГґГ ГЎГ°ГЁГЄГЁ ГЁГ§ Г‹Гђ В№1 (ID ГЇГ°ГЁГ±ГўГ ГЁГўГ ГѕГІГ±Гї Г ГўГІГ®Г¬Г ГІГЁГ·ГҐГ±ГЄГЁ: 1 ГЁ 2)
     SmartphoneFactory phoneFactory;
     MilkFactory milkFactory;
     auto phone = phoneFactory.createProduct(1, "iPhone 15", Price(8000000), Quantity(10), Weight(0.4));
-    auto milk = milkFactory.createProduct(2, "Молоко 1л", Price(12000), Quantity(50), Weight(1.0));
+    auto milk = milkFactory.createProduct(2, "ГЊГ®Г«Г®ГЄГ® 1Г«", Price(12000), Quantity(50), Weight(1.0));
 
     int phoneId = phone->getId();
     int milkId = milk->getId();
 
-    // Помещаем товары на склад из ЛР №1 (указываем вместимость склада, например 10)
+    // ГЏГ®Г¬ГҐГ№Г ГҐГ¬ ГІГ®ГўГ Г°Г» Г­Г  Г±ГЄГ«Г Г¤ ГЁГ§ Г‹Гђ В№1 (ГіГЄГ Г§Г»ГўГ ГҐГ¬ ГўГ¬ГҐГ±ГІГЁГ¬Г®Г±ГІГј Г±ГЄГ«Г Г¤Г , Г­Г ГЇГ°ГЁГ¬ГҐГ° 10)
     Warehouse warehouse(10);
     warehouse.addProduct(std::move(phone));
     warehouse.addProduct(std::move(milk));
 
     OrderManager manager;
-    Order* order = manager.createOrder("Мария", "Санкт-Петербург");
+    Order* order = manager.createOrder("ГЊГ Г°ГЁГї", "Г‘Г Г­ГЄГІ-ГЏГҐГІГҐГ°ГЎГіГ°ГЈ");
 
-    // Находим товары на складе через твой findById() и добавляем в заказ
+    // ГЌГ ГµГ®Г¤ГЁГ¬ ГІГ®ГўГ Г°Г» Г­Г  Г±ГЄГ«Г Г¤ГҐ Г·ГҐГ°ГҐГ§ ГІГўГ®Г© findById() ГЁ Г¤Г®ГЎГ ГўГ«ГїГҐГ¬ Гў Г§Г ГЄГ Г§
     Product* foundPhone = warehouse.findById(phoneId);
     Product* foundMilk = warehouse.findById(milkId);
     if (foundPhone && foundMilk) {
-        order->addItem(*foundPhone, Quantity(1)); // 80 000 руб., 0.4 кг
-        order->addItem(*foundMilk, Quantity(2));  // 240 руб., 2.0 кг
+        order->addItem(*foundPhone, Quantity(1)); // 80 000 Г°ГіГЎ., 0.4 ГЄГЈ
+        order->addItem(*foundMilk, Quantity(2));  // 240 Г°ГіГЎ., 2.0 ГЄГЈ
     }
 
     auto courier = std::make_shared<CourierDelivery>();
-    auto proxy = std::make_shared<DeliveryProxy>(courier, "Санкт-Петербург");
+    auto proxy = std::make_shared<DeliveryProxy>(courier, "Г‘Г Г­ГЄГІ-ГЏГҐГІГҐГ°ГЎГіГ°ГЈ");
     order->setDelivery(proxy);
 
     std::cout << *order << "\n";
-    std::cout << "Оборот до оплаты: " << (manager.getTurnover().getValue() / 100.0) << " руб.\n\n";
+    std::cout << "ГЋГЎГ®Г°Г®ГІ Г¤Г® Г®ГЇГ«Г ГІГ»: " << (manager.getTurnover().getValue() / 100.0) << " Г°ГіГЎ.\n\n";
 
     manager.updateStatus(order->getId(), OrderStatus::Paid);
     manager.updateStatus(order->getId(), OrderStatus::Shipped);
     manager.updateStatus(order->getId(), OrderStatus::Delivered);
 
-    std::cout << "\nИтоговый оборот: " << (manager.getTurnover().getValue() / 100.0) << " руб.\n";
-    std::cout << "Уникальных клиентов: " << manager.getCustomerCount() << "\n";
+    std::cout << "\nГ€ГІГ®ГЈГ®ГўГ»Г© Г®ГЎГ®Г°Г®ГІ: " << (manager.getTurnover().getValue() / 100.0) << " Г°ГіГЎ.\n";
+    std::cout << "Г“Г­ГЁГЄГ Г«ГјГ­Г»Гµ ГЄГ«ГЁГҐГ­ГІГ®Гў: " << manager.getCustomerCount() << "\n";
 }
 
-// Сценарий 2: DeliveryProxy (доступность, кеш, инвалидация при смене веса/стратегии)
+// Г‘Г¶ГҐГ­Г Г°ГЁГ© 2: DeliveryProxy (Г¤Г®Г±ГІГіГЇГ­Г®Г±ГІГј, ГЄГҐГё, ГЁГ­ГўГ Г«ГЁГ¤Г Г¶ГЁГї ГЇГ°ГЁ Г±Г¬ГҐГ­ГҐ ГўГҐГ±Г /Г±ГІГ°Г ГІГҐГЈГЁГЁ)
 void scenario2() {
-    std::cout << "\n--- Сценарий 2: DeliveryProxy (кеширование, лимиты, смена стратегии) ---\n";
+    std::cout << "\n--- Г‘Г¶ГҐГ­Г Г°ГЁГ© 2: DeliveryProxy (ГЄГҐГёГЁГ°Г®ГўГ Г­ГЁГҐ, Г«ГЁГ¬ГЁГІГ», Г±Г¬ГҐГ­Г  Г±ГІГ°Г ГІГҐГЈГЁГЁ) ---\n";
 
     LaptopFactory laptopFactory;
-    auto heavyLaptop = laptopFactory.createProduct(1, "Игровой ноутбук", Price(12000000), Quantity(5), Weight(4.0));
+    auto heavyLaptop = laptopFactory.createProduct(1, "Г€ГЈГ°Г®ГўГ®Г© Г­Г®ГіГІГЎГіГЄ", Price(12000000), Quantity(5), Weight(4.0));
 
     OrderManager manager;
-    Order* order = manager.createOrder("Иван", "Москва");
-    order->addItem(*heavyLaptop, Quantity(2)); // 8.0 кг
+    Order* order = manager.createOrder("Г€ГўГ Г­", "ГЊГ®Г±ГЄГўГ ");
+    order->addItem(*heavyLaptop, Quantity(2)); // 8.0 ГЄГЈ
 
-    auto post = std::make_shared<PostDelivery>(); // лимит почты: до 10 кг
-    auto proxy = std::make_shared<DeliveryProxy>(post, "Москва");
+    auto post = std::make_shared<PostDelivery>(); // Г«ГЁГ¬ГЁГІ ГЇГ®Г·ГІГ»: Г¤Г® 10 ГЄГЈ
+    auto proxy = std::make_shared<DeliveryProxy>(post, "ГЊГ®Г±ГЄГўГ ");
     order->setDelivery(proxy);
 
-    // 1-й запрос -> Cache Miss (расчёт)
-    std::cout << "Запрос 1 (8 кг, Почта): " << (proxy->getCost(*order).getValue() / 100.0) << " руб.\n";
-    // 2-й запрос с теми же данными -> Cache Hit
-    std::cout << "Запрос 2 (8 кг, Почта): " << (proxy->getCost(*order).getValue() / 100.0) << " руб.\n";
+    // 1-Г© Г§Г ГЇГ°Г®Г± -> Cache Miss (Г°Г Г±Г·ВёГІ)
+    std::cout << "Г‡Г ГЇГ°Г®Г± 1 (8 ГЄГЈ, ГЏГ®Г·ГІГ ): " << (proxy->getCost(*order).getValue() / 100.0) << " Г°ГіГЎ.\n";
+    // 2-Г© Г§Г ГЇГ°Г®Г± Г± ГІГҐГ¬ГЁ Г¦ГҐ Г¤Г Г­Г­Г»Г¬ГЁ -> Cache Hit
+    std::cout << "Г‡Г ГЇГ°Г®Г± 2 (8 ГЄГЈ, ГЏГ®Г·ГІГ ): " << (proxy->getCost(*order).getValue() / 100.0) << " Г°ГіГЎ.\n";
 
-    // Добавляем ещё 1 ноутбук -> вес стал 12 кг (> 10 кг для Почты) -> Proxy должен отказать!
+    // Г„Г®ГЎГ ГўГ«ГїГҐГ¬ ГҐГ№Вё 1 Г­Г®ГіГІГЎГіГЄ -> ГўГҐГ± Г±ГІГ Г« 12 ГЄГЈ (> 10 ГЄГЈ Г¤Г«Гї ГЏГ®Г·ГІГ») -> Proxy Г¤Г®Г«Г¦ГҐГ­ Г®ГІГЄГ Г§Г ГІГј!
     order->addItem(*heavyLaptop, Quantity(1));
-    std::cout << "\nДобавили ноутбук, вес стал " << order->getTotalWeight().getValue() << " кг. Пробуем Почту:\n";
+    std::cout << "\nГ„Г®ГЎГ ГўГЁГ«ГЁ Г­Г®ГіГІГЎГіГЄ, ГўГҐГ± Г±ГІГ Г« " << order->getTotalWeight().getValue() << " ГЄГЈ. ГЏГ°Г®ГЎГіГҐГ¬ ГЏГ®Г·ГІГі:\n";
     try {
         proxy->getCost(*order);
     }
     catch (const std::exception& e) {
-        std::cout << "Поймано ожидаемое исключение: " << e.what() << "\n";
+        std::cout << "ГЏГ®Г©Г¬Г Г­Г® Г®Г¦ГЁГ¤Г ГҐГ¬Г®ГҐ ГЁГ±ГЄГ«ГѕГ·ГҐГ­ГЁГҐ: " << e.what() << "\n";
     }
 
-    // Меняем стратегию внутри Proxy на Курьера (лимит 20 кг) -> кеш инвалидируется, расчёт проходит!
-    std::cout << "\nМеняем стратегию доставки на Курьера (до 20 кг):\n";
+    // ГЊГҐГ­ГїГҐГ¬ Г±ГІГ°Г ГІГҐГЈГЁГѕ ГўГ­ГіГІГ°ГЁ Proxy Г­Г  ГЉГіГ°ГјГҐГ°Г  (Г«ГЁГ¬ГЁГІ 20 ГЄГЈ) -> ГЄГҐГё ГЁГ­ГўГ Г«ГЁГ¤ГЁГ°ГіГҐГІГ±Гї, Г°Г Г±Г·ВёГІ ГЇГ°Г®ГµГ®Г¤ГЁГІ!
+    std::cout << "\nГЊГҐГ­ГїГҐГ¬ Г±ГІГ°Г ГІГҐГЈГЁГѕ Г¤Г®Г±ГІГ ГўГЄГЁ Г­Г  ГЉГіГ°ГјГҐГ°Г  (Г¤Г® 20 ГЄГЈ):\n";
     proxy->setDelivery(std::make_shared<CourierDelivery>());
-    std::cout << "Новая стоимость: " << (proxy->getCost(*order).getValue() / 100.0)
-        << " руб., срок: " << proxy->getEstimatedTime() << "\n";
+    std::cout << "ГЌГ®ГўГ Гї Г±ГІГ®ГЁГ¬Г®Г±ГІГј: " << (proxy->getCost(*order).getValue() / 100.0)
+        << " Г°ГіГЎ., Г±Г°Г®ГЄ: " << proxy->getEstimatedTime() << "\n";
+        // Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅРѕ РґР»СЏ Рї.7 С‡РµРє-Р»РёСЃС‚Р°: СЃРјРµРЅР° СЂРµРіРёРѕРЅР° (РёРЅРІР°Р»РёРґР°С†РёСЏ РєРµС€Р°) Рё РѕС‚РїРёСЃРєР° Observer
+    std::cout << "\nРџСЂРѕРІРµСЂСЏРµРј СЃРјРµРЅСѓ СЂРµРіРёРѕРЅР° Рё РѕС‚РїРёСЃРєСѓ Observer:\n";
+    Order* testOrder = manager.createOrder("РћР»РµРі", "РќРѕРІРѕСЃРёР±РёСЂСЃРє"); // РґСЂСѓРіРѕР№ СЂРµРіРёРѕРЅ -> РѕС‚РєР°Р· Proxy!
+    testOrder->addItem(*heavyLaptop, Quantity(1)); // 4 РєРі (РІРµСЃ РїСЂРѕС…РѕРґРёС‚, РЅРѕ СЂРµРіРёРѕРЅ С‡СѓР¶РѕР№)
+    testOrder->setDelivery(proxy);
+    try {
+        proxy->getCost(*testOrder);
+    } catch (const std::exception& e) {
+        std::cout << "[OK] РћС‚РєР°Р· РїРѕ СЂРµРіРёРѕРЅСѓ (РєРµС€ РЅРµ СЃСЂР°Р±РѕС‚Р°Р» РЅР° С‡СѓР¶РѕР№ СЂРµРіРёРѕРЅ): " << e.what() << "\n";
+    }
+
+    // РћС‚РїРёСЃС‹РІР°РµРј OrderManager РѕС‚ testOrder -> РѕРїР»Р°С‚Р° РЅРµ РґРѕР»Р¶РЅР° СѓРІРµР»РёС‡РёС‚СЊ РѕР±РѕСЂРѕС‚
+    double turnoverBefore = manager.getTurnover().getValue() / 100.0;
+    testOrder->unsubscribe(&manager);
+    testOrder->setStatus(OrderStatus::Paid);
+    std::cout << "[OK] РџРѕСЃР»Рµ unsubscribe() РѕРїР»Р°С‚Р° РЅРµ РёР·РјРµРЅРёР»Р° РѕР±РѕСЂРѕС‚: "
+              << (manager.getTurnover().getValue() / 100.0) << " СЂСѓР±. (Р±С‹Р»Рѕ " << turnoverBefore << ")\n";
+
 }
 
-// Сценарий 3: Все 4 стратегии акций + идемпотентность пересчёта
+// Г‘Г¶ГҐГ­Г Г°ГЁГ© 3: Г‚Г±ГҐ 4 Г±ГІГ°Г ГІГҐГЈГЁГЁ Г ГЄГ¶ГЁГ© + ГЁГ¤ГҐГ¬ГЇГ®ГІГҐГ­ГІГ­Г®Г±ГІГј ГЇГҐГ°ГҐГ±Г·ВёГІГ 
 void scenario3() {
-    std::cout << "\n--- Сценарий 3: 4 стратегии акций и идемпотентность ---\n";
+    std::cout << "\n--- Г‘Г¶ГҐГ­Г Г°ГЁГ© 3: 4 Г±ГІГ°Г ГІГҐГЈГЁГЁ Г ГЄГ¶ГЁГ© ГЁ ГЁГ¤ГҐГ¬ГЇГ®ГІГҐГ­ГІГ­Г®Г±ГІГј ---\n";
 
     SmartphoneFactory phoneFactory;
     TSirtFactory tshirtFactory;
-    auto phone = phoneFactory.createProduct(1, "Смартфон", Price(5000000), Quantity(5), Weight(0.5));
-    auto giftShirt = tshirtFactory.createProduct(2, "Фирменная футболка (Подарок)", Price(150000), Quantity(10), Weight(0.2));
+    auto phone = phoneFactory.createProduct(1, "Г‘Г¬Г Г°ГІГґГ®Г­", Price(5000000), Quantity(5), Weight(0.5));
+    auto giftShirt = tshirtFactory.createProduct(2, "Г”ГЁГ°Г¬ГҐГ­Г­Г Гї ГґГіГІГЎГ®Г«ГЄГ  (ГЏГ®Г¤Г Г°Г®ГЄ)", Price(150000), Quantity(10), Weight(0.2));
 
     OrderManager manager;
-    Order* order = manager.createOrder("Анна", "Казань");
-    order->addItem(*phone, Quantity(1)); // 50 000 руб.
-    order->setDelivery(std::make_shared<CourierDelivery>()); // + 500 руб.
+    Order* order = manager.createOrder("ГЂГ­Г­Г ", "ГЉГ Г§Г Г­Гј");
+    order->addItem(*phone, Quantity(1)); // 50 000 Г°ГіГЎ.
+    order->setDelivery(std::make_shared<CourierDelivery>()); // + 500 Г°ГіГЎ.
 
-    std::cout << "Базовый заказ: " << *order << "\n\n";
+    std::cout << "ГЃГ Г§Г®ГўГ»Г© Г§Г ГЄГ Г§: " << *order << "\n\n";
 
-    // Применяем все 4 акции (включая перегруженный оператор +)
-    *order + std::make_shared<PercentDiscount>(10.0);    // -5 000 руб. (итого товары = 45 000)
-    *order + std::make_shared<CashbackDiscount>(5.0);    // 5% от 45 000 = 2 250 руб. бонусов
-    *order + std::make_shared<FreeDeliveryDiscount>();   // доставка 0 руб.
-    *order + std::make_shared<GiftDiscount>(std::move(giftShirt)); // +1 подарочная позиция
+    // ГЏГ°ГЁГ¬ГҐГ­ГїГҐГ¬ ГўГ±ГҐ 4 Г ГЄГ¶ГЁГЁ (ГўГЄГ«ГѕГ·Г Гї ГЇГҐГ°ГҐГЈГ°ГіГ¦ГҐГ­Г­Г»Г© Г®ГЇГҐГ°Г ГІГ®Г° +)
+    *order + std::make_shared<PercentDiscount>(10.0);    // -5 000 Г°ГіГЎ. (ГЁГІГ®ГЈГ® ГІГ®ГўГ Г°Г» = 45 000)
+    *order + std::make_shared<CashbackDiscount>(5.0);    // 5% Г®ГІ 45 000 = 2 250 Г°ГіГЎ. ГЎГ®Г­ГіГ±Г®Гў
+    *order + std::make_shared<FreeDeliveryDiscount>();   // Г¤Г®Г±ГІГ ГўГЄГ  0 Г°ГіГЎ.
+    *order + std::make_shared<GiftDiscount>(std::move(giftShirt)); // +1 ГЇГ®Г¤Г Г°Г®Г·Г­Г Гї ГЇГ®Г§ГЁГ¶ГЁГї
 
-    std::cout << "После применения 4 акций (позиций: " << order->getItems().size() << "):\n" << *order << "\n";
+    std::cout << "ГЏГ®Г±Г«ГҐ ГЇГ°ГЁГ¬ГҐГ­ГҐГ­ГЁГї 4 Г ГЄГ¶ГЁГ© (ГЇГ®Г§ГЁГ¶ГЁГ©: " << order->getItems().size() << "):\n" << *order << "\n";
 
-    // Проверяем идемпотентность: принудительно вызываем повторный пересчёт
+    // ГЏГ°Г®ГўГҐГ°ГїГҐГ¬ ГЁГ¤ГҐГ¬ГЇГ®ГІГҐГ­ГІГ­Г®Г±ГІГј: ГЇГ°ГЁГ­ГіГ¤ГЁГІГҐГ«ГјГ­Г® ГўГ»Г§Г»ГўГ ГҐГ¬ ГЇГ®ГўГІГ®Г°Г­Г»Г© ГЇГҐГ°ГҐГ±Г·ВёГІ
     order->recalculateDiscounts();
-    std::cout << "После повторного пересчёта (позиций: " << order->getItems().size()
-        << ", бонусы не удвоились):\n" << *order << "\n";
+    std::cout << "ГЏГ®Г±Г«ГҐ ГЇГ®ГўГІГ®Г°Г­Г®ГЈГ® ГЇГҐГ°ГҐГ±Г·ВёГІГ  (ГЇГ®Г§ГЁГ¶ГЁГ©: " << order->getItems().size()
+        << ", ГЎГ®Г­ГіГ±Г» Г­ГҐ ГіГ¤ГўГ®ГЁГ«ГЁГ±Гј):\n" << *order << "\n";
 }
 
-// Сценарий 4: Защита от некорректных переходов, возвраты и лимит активных заказов
+// Г‘Г¶ГҐГ­Г Г°ГЁГ© 4: Г‡Г Г№ГЁГІГ  Г®ГІ Г­ГҐГЄГ®Г°Г°ГҐГЄГІГ­Г»Гµ ГЇГҐГ°ГҐГµГ®Г¤Г®Гў, ГўГ®Г§ГўГ°Г ГІГ» ГЁ Г«ГЁГ¬ГЁГІ Г ГЄГІГЁГўГ­Г»Гµ Г§Г ГЄГ Г§Г®Гў
 void scenario4() {
-    std::cout << "\n--- Сценарий 4: Крайние случаи, отмены и лимит заказов ---\n";
+    std::cout << "\n--- Г‘Г¶ГҐГ­Г Г°ГЁГ© 4: ГЉГ°Г Г©Г­ГЁГҐ Г±Г«ГіГ·Г ГЁ, Г®ГІГ¬ГҐГ­Г» ГЁ Г«ГЁГ¬ГЁГІ Г§Г ГЄГ Г§Г®Гў ---\n";
 
     MilkFactory milkFactory;
-    auto milk = milkFactory.createProduct(1, "Молоко", Price(10000), Quantity(100), Weight(1.0));
+    auto milk = milkFactory.createProduct(1, "ГЊГ®Г«Г®ГЄГ®", Price(10000), Quantity(100), Weight(1.0));
 
-    OrderManager manager(5); // лимит 5 активных заказов на клиента
+    OrderManager manager(5); // Г«ГЁГ¬ГЁГІ 5 Г ГЄГІГЁГўГ­Г»Гµ Г§Г ГЄГ Г§Г®Гў Г­Г  ГЄГ«ГЁГҐГ­ГІГ 
     Order* firstOrder = nullptr;
 
     for (int i = 1; i <= 5; ++i) {
-        Order* ord = manager.createOrder("Дмитрий", "Екатеринбург");
+        Order* ord = manager.createOrder("Г„Г¬ГЁГІГ°ГЁГ©", "Г…ГЄГ ГІГҐГ°ГЁГ­ГЎГіГ°ГЈ");
         ord->addItem(*milk, Quantity(1));
         if (i == 1) firstOrder = ord;
     }
-    std::cout << "Создано 5 активных заказов для клиента Дмитрий.\n";
+    std::cout << "Г‘Г®Г§Г¤Г Г­Г® 5 Г ГЄГІГЁГўГ­Г»Гµ Г§Г ГЄГ Г§Г®Гў Г¤Г«Гї ГЄГ«ГЁГҐГ­ГІГ  Г„Г¬ГЁГІГ°ГЁГ©.\n";
 
-    // Попытка создать 6-й заказ
+    // ГЏГ®ГЇГ»ГІГЄГ  Г±Г®Г§Г¤Г ГІГј 6-Г© Г§Г ГЄГ Г§
     try {
-        manager.createOrder("Дмитрий", "Екатеринбург");
+        manager.createOrder("Г„Г¬ГЁГІГ°ГЁГ©", "Г…ГЄГ ГІГҐГ°ГЁГ­ГЎГіГ°ГЈ");
     }
     catch (const std::exception& e) {
-        std::cout << "[OK] Лимит сработал: " << e.what() << "\n";
+        std::cout << "[OK] Г‹ГЁГ¬ГЁГІ Г±Г°Г ГЎГ®ГІГ Г«: " << e.what() << "\n";
     }
 
-    // Оплачиваем первый заказ и пробуем оплатить его повторно
+    // ГЋГЇГ«Г Г·ГЁГўГ ГҐГ¬ ГЇГҐГ°ГўГ»Г© Г§Г ГЄГ Г§ ГЁ ГЇГ°Г®ГЎГіГҐГ¬ Г®ГЇГ«Г ГІГЁГІГј ГҐГЈГ® ГЇГ®ГўГІГ®Г°Г­Г®
     manager.updateStatus(firstOrder->getId(), OrderStatus::Paid);
     double turnoverAfterPay = manager.getTurnover().getValue() / 100.0;
-    manager.updateStatus(firstOrder->getId(), OrderStatus::Paid); // повторный статус игнорируется
-    std::cout << "[OK] Оборот после повторной оплаты не удвоился: "
-        << (manager.getTurnover().getValue() / 100.0) << " руб. (было " << turnoverAfterPay << ")\n";
+    manager.updateStatus(firstOrder->getId(), OrderStatus::Paid); // ГЇГ®ГўГІГ®Г°Г­Г»Г© Г±ГІГ ГІГіГ± ГЁГЈГ­Г®Г°ГЁГ°ГіГҐГІГ±Гї
+    std::cout << "[OK] ГЋГЎГ®Г°Г®ГІ ГЇГ®Г±Г«ГҐ ГЇГ®ГўГІГ®Г°Г­Г®Г© Г®ГЇГ«Г ГІГ» Г­ГҐ ГіГ¤ГўГ®ГЁГ«Г±Гї: "
+        << (manager.getTurnover().getValue() / 100.0) << " Г°ГіГЎ. (ГЎГ»Г«Г® " << turnoverAfterPay << ")\n";
 
-    // Отменяем оплаченный заказ -> оборот уменьшается (возврат), а слот клиента освобождается!
+    // ГЋГІГ¬ГҐГ­ГїГҐГ¬ Г®ГЇГ«Г Г·ГҐГ­Г­Г»Г© Г§Г ГЄГ Г§ -> Г®ГЎГ®Г°Г®ГІ ГіГ¬ГҐГ­ГјГёГ ГҐГІГ±Гї (ГўГ®Г§ГўГ°Г ГІ), Г  Г±Г«Г®ГІ ГЄГ«ГЁГҐГ­ГІГ  Г®Г±ГўГ®ГЎГ®Г¦Г¤Г ГҐГІГ±Гї!
     manager.updateStatus(firstOrder->getId(), OrderStatus::Cancelled);
-    Order* sixthOrder = manager.createOrder("Дмитрий", "Екатеринбург");
-    std::cout << "[OK] После отмены создан новый заказ #" << sixthOrder->getId() << "\n";
+    Order* sixthOrder = manager.createOrder("Г„Г¬ГЁГІГ°ГЁГ©", "Г…ГЄГ ГІГҐГ°ГЁГ­ГЎГіГ°ГЈ");
+    std::cout << "[OK] ГЏГ®Г±Г«ГҐ Г®ГІГ¬ГҐГ­Г» Г±Г®Г§Г¤Г Г­ Г­Г®ГўГ»Г© Г§Г ГЄГ Г§ #" << sixthOrder->getId() << "\n";
 
-    // Отправляем и доставляем заказ, затем пробуем отменить доставленный
+    // ГЋГІГЇГ°Г ГўГ«ГїГҐГ¬ ГЁ Г¤Г®Г±ГІГ ГўГ«ГїГҐГ¬ Г§Г ГЄГ Г§, Г§Г ГІГҐГ¬ ГЇГ°Г®ГЎГіГҐГ¬ Г®ГІГ¬ГҐГ­ГЁГІГј Г¤Г®Г±ГІГ ГўГ«ГҐГ­Г­Г»Г©
     manager.updateStatus(sixthOrder->getId(), OrderStatus::Paid);
     manager.updateStatus(sixthOrder->getId(), OrderStatus::Shipped);
     manager.updateStatus(sixthOrder->getId(), OrderStatus::Delivered);
@@ -196,23 +214,23 @@ void scenario4() {
         manager.updateStatus(sixthOrder->getId(), OrderStatus::Cancelled);
     }
     catch (const std::exception& e) {
-        std::cout << "[OK] Запрет отмены доставленного заказа сработал: " << e.what() << "\n";
+        std::cout << "[OK] Г‡Г ГЇГ°ГҐГІ Г®ГІГ¬ГҐГ­Г» Г¤Г®Г±ГІГ ГўГ«ГҐГ­Г­Г®ГЈГ® Г§Г ГЄГ Г§Г  Г±Г°Г ГЎГ®ГІГ Г«: " << e.what() << "\n";
     }
 }
 
-// Сценарий 5: Интерактивный выбор доставки и акций
+// Г‘Г¶ГҐГ­Г Г°ГЁГ© 5: Г€Г­ГІГҐГ°Г ГЄГІГЁГўГ­Г»Г© ГўГ»ГЎГ®Г° Г¤Г®Г±ГІГ ГўГЄГЁ ГЁ Г ГЄГ¶ГЁГ©
 void scenario5() {
-    std::cout << "\n--- Сценарий 5: Интерактивное оформление заказа ---\n";
+    std::cout << "\n--- Г‘Г¶ГҐГ­Г Г°ГЁГ© 5: Г€Г­ГІГҐГ°Г ГЄГІГЁГўГ­Г®ГҐ Г®ГґГ®Г°Г¬Г«ГҐГ­ГЁГҐ Г§Г ГЄГ Г§Г  ---\n";
 
     LaptopFactory laptopFactory;
-    auto laptop = laptopFactory.createProduct(1, "Ультрабук", Price(7500000), Quantity(3), Weight(3.0));
+    auto laptop = laptopFactory.createProduct(1, "Г“Г«ГјГІГ°Г ГЎГіГЄ", Price(7500000), Quantity(3), Weight(3.0));
 
     OrderManager manager;
-    Order* order = manager.createOrder("Гость", "Санкт-Петербург");
-    order->addItem(*laptop, Quantity(4)); // 12 кг
+    Order* order = manager.createOrder("ГѓГ®Г±ГІГј", "Г‘Г Г­ГЄГІ-ГЏГҐГІГҐГ°ГЎГіГ°ГЈ");
+    order->addItem(*laptop, Quantity(4)); // 12 ГЄГЈ
 
-    std::cout << "Создан заказ весом " << order->getTotalWeight().getValue() << " кг.\n";
-    std::cout << "Выберите доставку (1 - Курьер [до 20 кг], 2 - Самовывоз, 3 - Почта [до 10 кг]): ";
+    std::cout << "Г‘Г®Г§Г¤Г Г­ Г§Г ГЄГ Г§ ГўГҐГ±Г®Г¬ " << order->getTotalWeight().getValue() << " ГЄГЈ.\n";
+    std::cout << "Г‚Г»ГЎГҐГ°ГЁГІГҐ Г¤Г®Г±ГІГ ГўГЄГі (1 - ГЉГіГ°ГјГҐГ° [Г¤Г® 20 ГЄГЈ], 2 - Г‘Г Г¬Г®ГўГ»ГўГ®Г§, 3 - ГЏГ®Г·ГІГ  [Г¤Г® 10 ГЄГЈ]): ";
     int choice = 0;
     std::cin >> choice;
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -222,14 +240,14 @@ void scenario5() {
     else if (choice == 2) strategy = std::make_shared<PickupDelivery>();
     else strategy = std::make_shared<PostDelivery>();
 
-    auto proxy = std::make_shared<DeliveryProxy>(strategy, "Санкт-Петербург");
+    auto proxy = std::make_shared<DeliveryProxy>(strategy, "Г‘Г Г­ГЄГІ-ГЏГҐГІГҐГ°ГЎГіГ°ГЈ");
     order->setDelivery(proxy);
 
     try {
         std::cout << *order << "\n";
     }
     catch (const std::exception& e) {
-        std::cout << "Ошибка при расчёте заказа: " << e.what() << "\n";
+        std::cout << "ГЋГёГЁГЎГЄГ  ГЇГ°ГЁ Г°Г Г±Г·ВёГІГҐ Г§Г ГЄГ Г§Г : " << e.what() << "\n";
     }
 }
 int main() {
@@ -240,7 +258,7 @@ int main() {
         if (!(std::cin >> choice)) {
             std::cin.clear();
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            std::cout << "Введите корректный номер пункта!\n";
+            std::cout << "Г‚ГўГҐГ¤ГЁГІГҐ ГЄГ®Г°Г°ГҐГЄГІГ­Г»Г© Г­Г®Г¬ГҐГ° ГЇГіГ­ГЄГІГ !\n";
             continue;
         }
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -251,7 +269,7 @@ int main() {
         case 3: scenario3(); waitForEnter(); break;
         case 4: scenario4(); waitForEnter(); break;
         case 5: scenario5(); waitForEnter(); break;
-        default: std::cout << "Неизвестный пункт меню.\n";
+        default: std::cout << "ГЌГҐГЁГ§ГўГҐГ±ГІГ­Г»Г© ГЇГіГ­ГЄГІ Г¬ГҐГ­Гѕ.\n";
         }
     }
 }
