@@ -2,6 +2,7 @@
 #include "order/OrderEvent.h"
 #include <algorithm>
 #include <stdexcept>
+#include <limits>
 
 int Order::nextId_ = 1;
 
@@ -77,13 +78,19 @@ Weight Order::getTotalWeight() const {
 }
 
 Price Order::getItemsSubtotal() const {
-    int totalCents = 0;
+    long long totalCents = 0;
+
     for (const auto& item : items_) {
         if (!item.isGift) {
             totalCents += item.getLinePrice().getValue();
+
+            if (totalCents > std::numeric_limits<int>::max()) {
+                throw std::overflow_error("Сумма товаров превышает допустимый диапазон");
+            }
         }
     }
-    return Price(totalCents);
+
+    return Price(static_cast<int>(totalCents));
 }
 
 Price Order::getDiscountedItemsPrice() const {
@@ -92,12 +99,22 @@ Price Order::getDiscountedItemsPrice() const {
 }
 
 Price Order::getTotalPrice() const {
-    int itemsPart = getDiscountedItemsPrice().getValue();
+    if (paidTotal_.has_value()) {
+        return *paidTotal_;
+    }
+    const int itemsPart = getDiscountedItemsPrice().getValue();
     int deliveryPart = 0;
+
     if (delivery_ != nullptr && !isDeliveryFree_) {
         deliveryPart = delivery_->getCost(*this).getValue();
     }
-    return Price(itemsPart + deliveryPart);
+
+    const long long totalCents = static_cast<long long>(itemsPart) + deliveryPart;
+    if (totalCents > std::numeric_limits<int>::max()) {
+        throw std::overflow_error("Итоговая сумма заказа превышает допустимый диапазон");
+    }
+
+    return Price(static_cast<int>(totalCents));
 }
 
 void Order::setDelivery(std::shared_ptr<Delivery> newDelivery) {
@@ -160,11 +177,15 @@ void Order::setStatus(OrderStatus newStatus) {
         throw std::logic_error("Недопустимый переход статуса заказа из " +
             statusToString(status_) + " в " + statusToString(newStatus));
     }
-    OrderStatus oldStatus = status_;
-    Price snapshotTotal = getTotalPrice();
-    status_ = newStatus;
-
+    const OrderStatus oldStatus = status_;
+    const Price snapshotTotal = getTotalPrice();
     OrderEvent event(id_, oldStatus, newStatus, snapshotTotal);
+
+    if (newStatus == OrderStatus::Paid) {
+        paidTotal_ = snapshotTotal;
+    }
+
+    status_ = newStatus;
     notify(event);
 }
 

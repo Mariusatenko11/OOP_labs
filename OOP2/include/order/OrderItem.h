@@ -3,6 +3,8 @@
 #include <common/Product.h>
 #include <common/Attributes.h>
 #include <string>
+#include <limits>
+#include <stdexcept>
 
 struct OrderItem {
     int productId;
@@ -22,7 +24,14 @@ struct OrderItem {
     }
 
     Price getLinePrice() const {
-        return Price(unitPriceSnapshot.getValue() * quantity.getValue());
+        const long long lineTotal =
+            static_cast<long long>(unitPriceSnapshot.getValue()) * quantity.getValue();
+
+        if (lineTotal > std::numeric_limits<int>::max()) {
+            throw std::overflow_error("Стоимость строки заказа превышает допустимый диапазон");
+        }
+
+        return Price(static_cast<int>(lineTotal));
     }
 
     Weight getLineWeight() const {

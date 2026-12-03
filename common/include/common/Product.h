@@ -44,6 +44,9 @@ public:
 	void setPrice(const Price& newPrice) {
 		price = newPrice;
 	}
+	void changeQuantity(int delta) {
+		quantity.change(delta);
+	}
 
 	//метод перемещения товара на другой склад
 	void transferTo(Warehouse& other);

@@ -63,7 +63,46 @@ void OrderManager::updateStatus(int orderId, OrderStatus newStatus) {
     }
     order->setStatus(newStatus);
 }
+std::vector<const Order*> OrderManager::getOrders() const {
+    std::vector<const Order*> result;
+    result.reserve(orders_.size());
 
+    for (const auto& order : orders_) {
+        result.push_back(order.get());
+    }
+
+    return result;
+}
+Order* OrderManager::registerOrder(std::unique_ptr<Order> order) {
+    if (!order || order->getStatus() != OrderStatus::Pending) {
+        throw std::invalid_argument("ƒл€ регистрации нужен заказ в статусе Pending");
+    }
+
+    const std::string& customer = order->getCustomer();
+    if (getActiveOrdersCountForCustomer(customer) >= maxActiveOrders_) {
+        throw std::runtime_error("ѕревышен лимит активных заказов дл€ клиента " +
+            customer);
+    }
+
+    const bool isNewCustomer =
+        std::find(customers_.begin(), customers_.end(), customer) == customers_.end();
+
+    order->subscribe(this);
+    Order* registeredOrder = order.get();
+    orders_.push_back(std::move(order));
+
+    if (isNewCustomer) {
+        try {
+            customers_.push_back(customer);
+        }
+        catch (...) {
+            orders_.pop_back();
+            throw;
+        }
+    }
+
+    return registeredOrder;
+}
 void OrderManager::onOrderEvent(const OrderEvent& event) {
     if (event.getNewStatus() == OrderStatus::Paid) {
         turnover_.setValue(turnover_.getValue() + event.getOrderTotal().getValue());

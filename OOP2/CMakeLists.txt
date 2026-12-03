@@ -1,5 +1,4 @@
-add_executable(OOP2
-    src/main.cpp
+add_library(oop2_model STATIC
     src/delivery/CourierDelivery.cpp
     src/delivery/PickupDelivery.cpp
     src/delivery/PostDelivery.cpp
@@ -14,5 +13,8 @@ add_executable(OOP2
     src/order/OrderManager.cpp
 )
 
-target_include_directories(OOP2 PRIVATE include)
-target_link_libraries(OOP2 PRIVATE common)
+target_include_directories(oop2_model PUBLIC include)
+target_link_libraries(oop2_model PUBLIC common)
+
+add_executable(OOP2 src/main.cpp)
+target_link_libraries(OOP2 PRIVATE oop2_model)

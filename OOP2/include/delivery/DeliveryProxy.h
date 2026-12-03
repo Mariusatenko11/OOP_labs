@@ -11,7 +11,7 @@ private:
     std::string availableRegion_;
     int tariffVersion_ = 1;
 
-    // Параметры для валидации кеша (учитываем все входы тарифа)
+    // Параметры для валидации кеша
     mutable bool hasCache_ = false;
     mutable std::string cachedDeliveryName_;
     mutable double cachedWeight_ = -1.0;
@@ -19,13 +19,13 @@ private:
     mutable int cachedTariffVersion_ = -1;
     mutable Price cachedPrice_{ 0 };
 
-    // Журнал логических событий (расчёт / cache hit / отказ)
+    //(расчёт / cache hit / отказ)
     mutable std::vector<std::string> logs_;
 
 public:
     DeliveryProxy(std::shared_ptr<Delivery> delivery, std::string region, int tariffVersion = 1);
 
-    // Возможность заменить стратегию доставки (требование Этапа 3, п. 10)
+    // Возможность заменить стратегию доставки 
     void setDelivery(std::shared_ptr<Delivery> delivery);
     void setTariffVersion(int version);
 

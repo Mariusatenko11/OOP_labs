@@ -18,7 +18,9 @@ public:
     explicit OrderManager(int maxActiveOrders = 5);
 
     Order* createOrder(const std::string& customer, const std::string& region);
+    Order* registerOrder(std::unique_ptr<Order> order);
     Order* findOrder(int orderId) const;
+    std::vector<const Order*> getOrders() const;
     void updateStatus(int orderId, OrderStatus newStatus);
 
     int getActiveOrdersCountForCustomer(const std::string& customer) const;

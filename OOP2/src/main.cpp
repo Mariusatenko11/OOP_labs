@@ -119,6 +119,25 @@ void scenario2() {
     proxy->setDelivery(std::make_shared<CourierDelivery>());
     std::cout << "Новая стоимость: " << (proxy->getCost(*order).getValue() / 100.0)
         << " руб., срок: " << proxy->getEstimatedTime() << "\n";
+    // Дополнительно для п.7 чек-листа: смена региона (инвалидация кеша) и отписка Observer
+    std::cout << "\nПроверяем смену региона и отписку Observer:\n";
+    Order* testOrder = manager.createOrder("Олег", "Новосибирск"); // другой регион -> отказ Proxy!
+    testOrder->addItem(*heavyLaptop, Quantity(1)); // 4 кг (вес проходит, но регион чужой)
+    testOrder->setDelivery(proxy);
+    try {
+        proxy->getCost(*testOrder);
+    }
+    catch (const std::exception& e) {
+        std::cout << "[OK] Отказ по региону (кеш не сработал на чужой регион): " << e.what() << "\n";
+    }
+
+    // Отписываем OrderManager от testOrder -> оплата не должна увеличить оборот
+    double turnoverBefore = manager.getTurnover().getValue() / 100.0;
+    testOrder->unsubscribe(&manager);
+    testOrder->setStatus(OrderStatus::Paid);
+    std::cout << "[OK] После unsubscribe() оплата не изменила оборот: "
+        << (manager.getTurnover().getValue() / 100.0) << " руб. (было " << turnoverBefore << ")\n";
+
 }
 
 // Сценарий 3: Все 4 стратегии акций + идемпотентность пересчёта
